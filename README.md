@@ -1,123 +1,112 @@
-# Multi-VM Vagrant Web + DB Setup (Day 36 — DevOps Lab)
+# 🚀 Linux Service Management + Tomcat Setup (Day 37 — DevOps Lab)
 
-## Overview
-This project demonstrates the provisioning of a *multi-VM environment* using *Vagrant* and *VirtualBox*. It simulates a basic infrastructure consisting of:
+## 📌 Project Overview
+This project demonstrates the installation, configuration, and management of a Java-based application server (Apache Tomcat 10) on a Linux environment using systemd. It reflects real-world DevOps practices including service management, manual deployment, and system verification.
 
-- A *Web Server VM* (web-server)
-- A *Database Server VM* (db-server)
+## 🎯 Objectives
+- Install and configure Apache Tomcat using official binaries
+- Manage services using systemctl
+- Deploy Tomcat as a production-like service
+- Verify application accessibility via browser and CLI
 
-Both virtual machines are configured on a *private network, enabling secure and direct communication. This project highlights core **DevOps practices*, including Infrastructure as Code (IaC), environment reproducibility, and system verification.
+## 🛠️ Technologies Used
+- Vagrant
+- VirtualBox
+- Ubuntu Linux
+- Apache Tomcat 10
+- OpenJDK 11
+- systemd
 
----
+## 🚀 Skills Demonstrated
+- Linux service management using systemctl
+- Application server deployment (Apache Tomcat)
+- Systemd service configuration and management
+- Troubleshooting and debugging service failures
+- Network-based service verification (browser & curl)
 
-## Key Features
+## ⚙️ Implementation Steps
 
-- *Multi-VM Provisioning* using a single Vagrantfile  
-- *Custom Hostnames* for clear system identification  
-- *Private Network Configuration* with static IP addressing  
-- *Secure SSH Access* into each virtual machine  
-- *Network Connectivity Verification* using ICMP (ping)  
-- *Reproducible Infrastructure Setup*  
+### 1. Environment Setup
+Accessed web VM:
+vagrant ssh web
 
----
+### 2. Install Java (OpenJDK 11)
+sudo apt update
+sudo apt install -y openjdk-11-jdk
 
-## Project Structure
+Verification:
+java -version
+javac -version
 
-Multi-VM-Vagrant/
-├── Vagrantfile
-├── README.md
-└── .vagrant/
+### 3. Download and Extract Tomcat
+wget https://archive.apache.org/dist/tomcat/tomcat-10/v10.1.28/bin/apache-tomcat-10.1.28.tar.gz
+tar xzvf apache-tomcat-10.1.28.tar.gz
 
----
+### 4. Configure Tomcat Directory and User
+sudo mkdir -p /opt/tomcat
+sudo cp -r apache-tomcat-10.1.28/* /opt/tomcat/
+sudo chown -R tomcat:tomcat /opt/tomcat/
 
-## Vagrantfile Configuration
+### 5. Configure Tomcat as a systemd Service
+sudo nano /etc/systemd/system/tomcat.service
 
-The environment is defined using Vagrant as follows:
+Paste:
+[Unit]
+Description=Tomcat
+After=network.target
 
-Vagrant.configure("2") do |config|
+[Service]
+Type=forking
 
-  # Web Server VM
-  config.vm.define "web" do |web|
-    web.vm.box = "ubuntu/focal64"
-    web.vm.hostname = "web-server"
-    web.vm.network "private_network", ip: "192.168.56.10"
-    web.vm.boot_timeout = 600
-  end
+User=tomcat
+Group=tomcat
 
-  # Database Server VM
-  config.vm.define "db" do |db|
-    db.vm.box = "ubuntu/focal64"
-    db.vm.hostname = "db-server"
-    db.vm.network "private_network", ip: "192.168.56.11"
-    db.vm.boot_timeout = 600
-  end
+WorkingDirectory=/opt/tomcat
 
-end
+Environment=JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+Environment=CATALINA_HOME=/opt/tomcat
+Environment=CATALINA_BASE=/opt/tomcat
 
-### Configuration Highlights
-- *Ubuntu 20.04 (focal64)* used as the base image  
-- Static private IPs ensure consistent inter-VM communication  
-- Extended boot timeout improves reliability during provisioning  
+ExecStart=/opt/tomcat/bin/startup.sh
+ExecStop=/opt/tomcat/bin/shutdown.sh
+Restart=on-failure
 
----
+[Install]
+WantedBy=multi-user.target
 
-## How to Run the Project
+### 6. Start and Enable Tomcat Service
+sudo systemctl daemon-reload
+sudo systemctl start tomcat
+sudo systemctl enable tomcat
+sudo systemctl status tomcat
 
-1. Navigate to the project directory:
-   cd C:\Users\OLAJIDE\DevOps-Lab\Multi-VM-Vagrant
+### 7. Verification
 
-2. Start both virtual machines:
-   vagrant up
+Browser:
+http://192.168.56.10:8080
 
-3. Check VM status:
-   vagrant status
+CLI:
+curl http://192.168.56.10:8080
 
-4. Access the VMs via SSH:
-   vagrant ssh web
-   vagrant ssh db
+## 📸 Screenshots
+- Day 37 Screenshot I - Project Directory Setup
+- Day 37 Screenshot II - Tomcat Installation & File Setup
+- Day 37 Screenshot III - Tomcat Service Running (systemctl)
+- Day 37 Screenshot IV - Tomcat Web Access (Browser)
+- Day 37 Screenshot V - Tomcat Verification (curl)
 
----
+## 🧠 Key Learnings
+- Managing Linux services using systemctl
+- Deploying applications using official binaries
+- Configuring JAVA_HOME correctly
+- Troubleshooting service failures
+- Verifying services via browser and CLI
 
-## Verification
+## 💼 Interview Statement
+“I installed and configured Apache Tomcat using official binaries, set up a systemd service for process management, and verified application accessibility via both browser and command-line tools.”
 
-### Hostname Validation
-- Web VM → web-server  
-- DB VM → db-server  
+## ✅ Outcome
+A fully functional Tomcat application server deployed on a Linux VM, managed as a system service, and accessible via network, demonstrating real-world DevOps deployment practices.
 
-### Network Connectivity Test
-
-From Web Server:
-   ping -c 4 192.168.56.11
-
-From DB Server:
-   ping -c 2 192.168.56.10
-
-Successful responses with *0% packet loss* confirm proper network configuration and communication between both machines.
-
----
-
-## Key Takeaways
-
-- Demonstrates *Infrastructure as Code (IaC)* using Vagrant  
-- Implements a *multi-tier virtual environment* (Web + DB)  
-- Validates *network communication between isolated systems*  
-- Reinforces *DevOps fundamentals*: automation, consistency, and verification  
-
----
-
-## Skills Demonstrated
-
-- Vagrant & VirtualBox  
-- Multi-VM provisioning  
-- Private network configuration  
-- Linux system interaction (SSH, hostname, ping)  
-- Infrastructure automation and environment setup  
-
----
-
-## Future Improvements
-
-- Automate provisioning using shell scripts or Ansible  
-- Install and configure a real web server (Apache/Nginx)  
-- Integrate a database service (MySQL/PostgreSQL)  
-- Extend architecture to a full 3-tier application setup
+## 🔗 GitHub Repository
+https://github.com/olajide-adedayo/Multi-VM-Vagrant
